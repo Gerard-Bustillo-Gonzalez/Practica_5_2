@@ -1,0 +1,70 @@
+# Escáner I2C para ESP32
+
+## Descripción
+
+Este programa implementa un **escáner del bus I2C** para un microcontrolador ESP32 (o compatible con Arduino). Su función es detectar todos los dispositivos conectados al bus I2C, mostrando sus direcciones hexadecimales por el puerto serie.
+
+Es el primer paso obligatorio de la práctica 5, ya que permite verificar que la conexión física y la configuración del bus son correctas antes de usar periféricos como pantallas OLED o sensores.
+
+## Requisitos
+
+- Placa ESP32 (DevKit, NodeMCU, etc.)
+- Uno o varios dispositivos I2C (ej. pantalla SSD1306, sensor MAX30102, etc.)
+- Cable USB para programación y monitor serie
+- (Opcional) Resistencias pull-up de 3.3kΩ a 4.7kΩ en las líneas SDA y SCL si los módulos no las incluyen
+
+## Conexiones
+
+| ESP32 | Dispositivo I2C |
+|-------|----------------|
+| GPIO21 (SDA) | SDA |
+| GPIO22 (SCL) | SCL |
+| 3.3V         | VCC |
+| GND          | GND |
+
+> **Nota:** Todos los dispositivos I2C comparten las mismas líneas SDA y SCL. Conecta en paralelo.
+
+## Código completo
+
+```cpp
+#include <Arduino.h>
+#include <Wire.h>
+
+void setup() {
+  Wire.begin();                // Inicia el bus I2C como maestro
+  Serial.begin(115200);       // Puerto serie a 115200 baudios
+  while (!Serial);            // Espera a que se abra el monitor (útil en algunas placas)
+  Serial.println("\nI2C Scanner");
+}
+
+void loop() {
+  byte error, address;
+  int nDevices = 0;
+
+  Serial.println("Scanning...");
+
+  for (address = 1; address < 127; address++) {
+    Wire.beginTransmission(address);
+    error = Wire.endTransmission();
+
+    if (error == 0) {
+      Serial.print("I2C device found at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.print(address, HEX);
+      Serial.println(" !");
+      nDevices++;
+    }
+    else if (error == 4) {
+      Serial.print("Unknown error at address 0x");
+      if (address < 16) Serial.print("0");
+      Serial.println(address, HEX);
+    }
+  }
+
+  if (nDevices == 0)
+    Serial.println("No I2C devices found\n");
+  else
+    Serial.println("done\n");
+
+  delay(5000);   // Repite el escaneo cada 5 segundos
+}
